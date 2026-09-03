@@ -16,62 +16,119 @@ public class QuestionController {
     public QuestionController(
             QuestionService questionService) {
 
-        this.questionService = questionService;
+        this.questionService =
+                questionService;
     }
 
-    /*
-     * Admin creates a question and connects it
-     * to the quiz identified in the URL.
-     */
+
+    // =====================================================
+    // CREATE QUESTION FOR QUIZ
+    // =====================================================
+
     @PostMapping("/quiz/{quizId}")
-    public ResponseEntity<Question> createQuestion(
+    public ResponseEntity<Question>
+    createQuestion(
             @PathVariable Long quizId,
             @RequestBody Question question) {
 
+        Question createdQuestion =
+                questionService
+                        .createQuestion(
+                                quizId,
+                                question
+                        );
+
         return ResponseEntity.ok(
-                questionService.createQuestion(
-                        quizId,
-                        question
-                )
+                createdQuestion
         );
     }
+
+
+    // =====================================================
+    // GET ALL QUESTIONS
+    // =====================================================
 
     @GetMapping
     public ResponseEntity<List<Question>>
     getAllQuestions() {
 
         return ResponseEntity.ok(
-                questionService.getAllQuestions()
+                questionService
+                        .getAllQuestions()
         );
     }
 
+
+    // =====================================================
+    // GET QUESTIONS BY QUIZ
+    // =====================================================
+
+    @GetMapping("/quiz/{quizId}")
+    public ResponseEntity<List<Question>>
+    getQuestionsByQuizId(
+            @PathVariable Long quizId) {
+
+        return ResponseEntity.ok(
+                questionService
+                        .getQuestionsByQuizId(
+                                quizId
+                        )
+        );
+    }
+
+
+    // =====================================================
+    // GET QUESTION BY ID
+    // =====================================================
+
     @GetMapping("/{id}")
-    public ResponseEntity<Question> getQuestionById(
+    public ResponseEntity<Question>
+    getQuestionById(
             @PathVariable Long id) {
 
         return ResponseEntity.ok(
-                questionService.getQuestionById(id)
+                questionService
+                        .getQuestionById(
+                                id
+                        )
         );
     }
 
+
+    // =====================================================
+    // UPDATE QUESTION
+    // =====================================================
+
     @PutMapping("/{id}")
-    public ResponseEntity<Question> updateQuestion(
+    public ResponseEntity<Question>
+    updateQuestion(
             @PathVariable Long id,
             @RequestBody Question question) {
 
+        Question updatedQuestion =
+                questionService
+                        .updateQuestion(
+                                id,
+                                question
+                        );
+
         return ResponseEntity.ok(
-                questionService.updateQuestion(
-                        id,
-                        question
-                )
+                updatedQuestion
         );
     }
 
+
+    // =====================================================
+    // DELETE QUESTION
+    // =====================================================
+
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteQuestion(
+    public ResponseEntity<String>
+    deleteQuestion(
             @PathVariable Long id) {
 
-        questionService.deleteQuestion(id);
+        questionService
+                .deleteQuestion(id);
 
         return ResponseEntity.ok(
                 "Question deleted successfully"

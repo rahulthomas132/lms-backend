@@ -10,6 +10,9 @@ public interface CertificateService {
 
     List<Certificate> getCertificatesByUser(Long userId);
 
+    // Admin - view every issued certificate
+    List<Certificate> getAllCertificates();
+
     Certificate getCertificateById(Long id);
 
     void deleteCertificate(Long id);

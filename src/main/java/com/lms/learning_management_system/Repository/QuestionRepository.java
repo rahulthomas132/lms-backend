@@ -11,4 +11,6 @@ public interface QuestionRepository
     List<Question> findByQuiz_IdOrderByIdAsc(
             Long quizId
     );
+
+    long countByQuiz_Id(Long quizId);
 }

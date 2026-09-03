@@ -27,40 +27,69 @@ public class SecurityConfig {
     @Autowired
     private JwtAuthenticationEntryPoint authenticationEntryPoint;
 
+
+    // =====================================================
+    // SECURITY FILTER CHAIN
+    // =====================================================
+
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http)
             throws Exception {
 
         http
-                .csrf(csrf -> csrf.disable())
 
+                // Disable CSRF because we are using JWT
+                .csrf(csrf ->
+                        csrf.disable()
+                )
+
+
+                // Enable CORS
                 .cors(cors ->
                         cors.configurationSource(
                                 corsConfigurationSource()
                         )
                 )
 
+
+                // JWT = stateless authentication
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(
                                 SessionCreationPolicy.STATELESS
                         )
                 )
 
+
+                // Handle unauthorized requests
                 .exceptionHandling(exception ->
                         exception.authenticationEntryPoint(
                                 authenticationEntryPoint
                         )
                 )
 
+
+                // =================================================
+                // API AUTHORIZATION RULES
+                // =================================================
+
                 .authorizeHttpRequests(auth -> auth
 
-                        // Allow browser CORS preflight requests
+
+                        // =================================================
+                        // CORS PREFLIGHT
+                        // =================================================
+
                         .requestMatchers(
                                 HttpMethod.OPTIONS,
                                 "/**"
                         ).permitAll()
 
-                        // Public APIs
+
+                        // =================================================
+                        // PUBLIC ENDPOINTS
+                        // =================================================
+
                         .requestMatchers(
                                 "/api/auth/**",
                                 "/swagger-ui/**",
@@ -69,7 +98,20 @@ public class SecurityConfig {
                                 "/v3/api-docs"
                         ).permitAll()
 
-                        // Lesson progress for logged-in students
+
+                        // =================================================
+                        // ADMIN PORTAL
+                        // =================================================
+
+                        .requestMatchers(
+                                "/api/admin/**"
+                        ).hasRole("ADMIN")
+
+
+                        // =================================================
+                        // LESSON PROGRESS
+                        // =================================================
+
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/lesson-progress/**"
@@ -80,41 +122,81 @@ public class SecurityConfig {
                                 "/api/lesson-progress/**"
                         ).authenticated()
 
-                        // Assignment submission endpoints
+
+                        // =================================================
+                        // ASSIGNMENT SUBMISSIONS
+                        // =================================================
+
+
+                        // Student views their own submissions
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/assignment-submissions/me"
                         ).authenticated()
 
+
+                        // Student submits or updates an assignment
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/assignment-submissions/assignments/**"
                         ).authenticated()
 
-                        // Only admins can view every student's submission
+
+                        // Instructor + Admin view submissions
+                        // belonging to one assignment
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/api/assignment-submissions/**"
-                        ).hasRole("ADMIN")
+                                "/api/assignment-submissions/assignment/**"
+                        ).hasAnyRole(
+                                "INSTRUCTOR",
+                                "ADMIN"
+                        )
 
-                        // Only admins can grade submissions
+
+                        // Instructor + Admin grade a submission
                         .requestMatchers(
                                 HttpMethod.PUT,
-                                "/api/assignment-submissions/**"
-                        ).hasRole("ADMIN")
+                                "/api/assignment-submissions/*/grade"
+                        ).hasAnyRole(
+                                "INSTRUCTOR",
+                                "ADMIN"
+                        )
 
-                        // Quiz attempts for logged-in students
+
+                        // Admin views every assignment submission
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/api/quiz-attempts/**"
-                        ).authenticated()
+                                "/api/assignment-submissions"
+                        ).hasRole("ADMIN")
+
+
+                        // =================================================
+                        // QUIZ ATTEMPTS
+                        // =================================================
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/quiz-attempts/admin/**"
+                        ).hasRole("ADMIN")
 
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/quiz-attempts/**"
                         ).authenticated()
 
-                        // Logged-in users can view LMS learning data
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/quiz-attempts/**"
+                        ).hasAnyRole(
+                                "INSTRUCTOR",
+                                "ADMIN"
+                        )
+
+
+                        // =================================================
+                        // VIEW LMS LEARNING DATA
+                        // =================================================
+
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/courses/**",
@@ -125,7 +207,11 @@ public class SecurityConfig {
                                 "/api/dashboard/**"
                         ).authenticated()
 
-                        // Logged-in user profile
+
+                        // =================================================
+                        // LOGGED-IN USER PROFILE
+                        // =================================================
+
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/users/me"
@@ -136,16 +222,94 @@ public class SecurityConfig {
                                 "/api/users/me"
                         ).authenticated()
 
-                        // Only admins can create, update, or delete LMS data
                         .requestMatchers(
-                                "/api/users/**",
-                                "/api/courses/**",
-                                "/api/lessons/**",
-                                "/api/assignments/**",
-                                "/api/quizzes/**",
-                                "/api/questions/**",
-                                "/api/certificates/**"
-                        ).hasRole("ADMIN")
+                                HttpMethod.POST,
+                                "/api/certificates/me/courses/**"
+                        ).authenticated()
+
+
+                        // =================================================
+                        // INSTRUCTOR + ADMIN QUIZ MANAGEMENT
+                        // =================================================
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/quizzes/**"
+                        ).hasAnyRole(
+                                "ADMIN",
+                                "INSTRUCTOR"
+                        )
+
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/quizzes/**"
+                        ).hasAnyRole(
+                                "ADMIN",
+                                "INSTRUCTOR"
+                        )
+
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/quizzes/**"
+                        ).hasAnyRole(
+                                "ADMIN",
+                                "INSTRUCTOR"
+                        )
+
+
+                        // =================================================
+                        // INSTRUCTOR + ADMIN QUESTION MANAGEMENT
+                        // =================================================
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/questions/**"
+                        ).hasAnyRole(
+                                "ADMIN",
+                                "INSTRUCTOR"
+                        )
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/questions/**"
+                        ).hasAnyRole(
+                                "ADMIN",
+                                "INSTRUCTOR"
+                        )
+
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/questions/**"
+                        ).hasAnyRole(
+                                "ADMIN",
+                                "INSTRUCTOR"
+                        )
+
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/questions/**"
+                        ).hasAnyRole(
+                                "ADMIN",
+                                "INSTRUCTOR"
+                        )
+
+
+                        // =================================================
+                        // INSTRUCTOR STUDENTS
+                        // =================================================
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/enrollments/instructor/students"
+                        ).hasAnyRole(
+                                "INSTRUCTOR",
+                                "ADMIN"
+                        )
+
+
+                        // =================================================
+                        // STUDENT ENROLLMENT
+                        // =================================================
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -157,21 +321,50 @@ public class SecurityConfig {
                                 "/api/enrollments/courses/**"
                         ).authenticated()
 
+
+                        // =================================================
+                        // ADMIN-ONLY LMS MANAGEMENT
+                        // =================================================
+
+                        .requestMatchers(
+                                "/api/users/**",
+                                "/api/courses/**",
+                                "/api/lessons/**",
+                                "/api/assignments/**",
+                                "/api/certificates/**"
+                        ).hasRole("ADMIN")
+
+
+                        // Remaining enrollment APIs are Admin-only
                         .requestMatchers(
                                 "/api/enrollments/**"
                         ).hasRole("ADMIN")
 
-                        // Any remaining endpoint requires a valid JWT
-                        .anyRequest().authenticated()
+
+                        // =================================================
+                        // FALLBACK
+                        // =================================================
+
+                        // Any remaining endpoint needs a valid JWT
+                        .anyRequest()
+                        .authenticated()
                 );
 
+
+        // Add JWT filter before Spring username/password filter
         http.addFilterBefore(
                 jwtFilter,
                 UsernamePasswordAuthenticationFilter.class
         );
 
+
         return http.build();
     }
+
+
+    // =====================================================
+    // CORS CONFIGURATION
+    // =====================================================
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
@@ -179,9 +372,14 @@ public class SecurityConfig {
         CorsConfiguration configuration =
                 new CorsConfiguration();
 
+
+        // React frontend
         configuration.setAllowedOrigins(
-                List.of("http://localhost:5173")
+                List.of(
+                        "http://localhost:5173"
+                )
         );
+
 
         configuration.setAllowedMethods(
                 List.of(
@@ -193,6 +391,7 @@ public class SecurityConfig {
                 )
         );
 
+
         configuration.setAllowedHeaders(
                 List.of(
                         "Authorization",
@@ -201,27 +400,47 @@ public class SecurityConfig {
                 )
         );
 
+
         configuration.setExposedHeaders(
-                List.of("Authorization")
+                List.of(
+                        "Authorization"
+                )
         );
 
-        configuration.setAllowCredentials(true);
+
+        configuration.setAllowCredentials(
+                true
+        );
+
 
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
+
 
         source.registerCorsConfiguration(
                 "/**",
                 configuration
         );
 
+
         return source;
     }
 
+
+    // =====================================================
+    // PASSWORD ENCODER
+    // =====================================================
+
     @Bean
     public PasswordEncoder passwordEncoder() {
+
         return new BCryptPasswordEncoder();
     }
+
+
+    // =====================================================
+    // AUTHENTICATION MANAGER
+    // =====================================================
 
     @Bean
     public AuthenticationManager authenticationManager(

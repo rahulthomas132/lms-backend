@@ -1,16 +1,24 @@
 package com.lms.learning_management_system.dto;
 
-
-
 public class JwtResponse {
 
     private String token;
+    private String username;
+    private String role;
 
     public JwtResponse() {
     }
 
+    // Keep this so your existing code will not immediately break
     public JwtResponse(String token) {
         this.token = token;
+    }
+
+    // New constructor for role-based login
+    public JwtResponse(String token, String username, String role) {
+        this.token = token;
+        this.username = username;
+        this.role = role;
     }
 
     public String getToken() {
@@ -19,5 +27,21 @@ public class JwtResponse {
 
     public void setToken(String token) {
         this.token = token;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
     }
 }

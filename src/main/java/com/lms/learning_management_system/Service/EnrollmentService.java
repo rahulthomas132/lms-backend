@@ -17,75 +17,173 @@ public class EnrollmentService {
     private final UserRepository userRepository;
     private final CourseRepository courseRepository;
 
+
     public EnrollmentService(
             EnrollmentRepository enrollmentRepository,
             UserRepository userRepository,
             CourseRepository courseRepository) {
 
-        this.enrollmentRepository = enrollmentRepository;
-        this.userRepository = userRepository;
-        this.courseRepository = courseRepository;
+        this.enrollmentRepository =
+                enrollmentRepository;
+
+        this.userRepository =
+                userRepository;
+
+        this.courseRepository =
+                courseRepository;
     }
 
-    // Admin can enroll a particular student
+
+    // =====================================================
+    // ADMIN - ENROLL PARTICULAR STUDENT
+    // =====================================================
+
     public Enrollment enrollStudent(
             Long userId,
             Long courseId) {
 
-        User student = userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new RuntimeException("Student not found.")
-                );
+        User student =
+                userRepository
+                        .findById(userId)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Student not found."
+                                )
+                        );
 
-        return createEnrollment(student, courseId);
+        return createEnrollment(
+                student,
+                courseId
+        );
     }
 
-    // Logged-in student enrolls themselves
+
+    // =====================================================
+    // STUDENT - ENROLL THEMSELVES
+    // =====================================================
+
     public Enrollment enrollCurrentStudent(
             String username,
             Long courseId) {
 
-        User student = userRepository.findByUsername(username)
-                .orElseThrow(() ->
-                        new RuntimeException("Student not found.")
-                );
+        User student =
+                userRepository
+                        .findByUsername(username)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Student not found."
+                                )
+                        );
 
-        return createEnrollment(student, courseId);
+        return createEnrollment(
+                student,
+                courseId
+        );
     }
+
+
+    // =====================================================
+    // STUDENT - GET OWN ENROLLMENTS
+    // =====================================================
 
     public List<Enrollment> getMyEnrollments(
             String username) {
 
-        User student = userRepository.findByUsername(username)
-                .orElseThrow(() ->
-                        new RuntimeException("Student not found.")
-                );
+        User student =
+                userRepository
+                        .findByUsername(username)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Student not found."
+                                )
+                        );
 
         return enrollmentRepository
-                .findByStudent_IdOrderByIdDesc(student.getId());
+                .findByStudent_IdOrderByIdDesc(
+                        student.getId()
+                );
     }
+
+
+    // =====================================================
+    // INSTRUCTOR - GET STUDENTS FROM ASSIGNED COURSES
+    // =====================================================
+
+    public List<Enrollment>
+    getInstructorStudents(
+            String username) {
+
+        User instructor =
+                userRepository
+                        .findByUsername(username)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Instructor not found."
+                                )
+                        );
+
+        return enrollmentRepository
+                .findByCourse_Instructor_IdOrderByIdDesc(
+                        instructor.getId()
+                );
+    }
+
+
+    // =====================================================
+    // ADMIN - GET ALL ENROLLMENTS
+    // =====================================================
 
     public List<Enrollment> getAllEnrollments() {
-        return enrollmentRepository.findAll();
+
+        return enrollmentRepository
+                .findAll();
     }
 
-    public void deleteEnrollment(Long id) {
 
-        if (!enrollmentRepository.existsById(id)) {
-            throw new RuntimeException("Enrollment not found.");
+    // =====================================================
+    // ADMIN - DELETE ENROLLMENT
+    // =====================================================
+
+    public void deleteEnrollment(
+            Long id) {
+
+        if (!enrollmentRepository
+                .existsById(id)) {
+
+            throw new RuntimeException(
+                    "Enrollment not found."
+            );
         }
 
-        enrollmentRepository.deleteById(id);
+        enrollmentRepository
+                .deleteById(id);
     }
+
+
+    // =====================================================
+    // COMMON ENROLLMENT CREATION
+    // =====================================================
 
     private Enrollment createEnrollment(
             User student,
             Long courseId) {
 
-        Course course = courseRepository.findById(courseId)
-                .orElseThrow(() ->
-                        new RuntimeException("Course not found.")
-                );
+        Course course =
+                courseRepository
+                        .findById(courseId)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Course not found."
+                                )
+                        );
+
+
+        /*
+         * Avoid duplicate enrollment.
+         *
+         * If student is already enrolled,
+         * return the existing enrollment.
+         */
 
         return enrollmentRepository
                 .findFirstByStudent_IdAndCourse_IdOrderByIdDesc(
@@ -93,11 +191,20 @@ public class EnrollmentService {
                         courseId
                 )
                 .orElseGet(() -> {
-                    Enrollment enrollment = new Enrollment();
-                    enrollment.setStudent(student);
-                    enrollment.setCourse(course);
 
-                    return enrollmentRepository.save(enrollment);
+                    Enrollment enrollment =
+                            new Enrollment();
+
+                    enrollment.setStudent(
+                            student
+                    );
+
+                    enrollment.setCourse(
+                            course
+                    );
+
+                    return enrollmentRepository
+                            .save(enrollment);
                 });
     }
 }

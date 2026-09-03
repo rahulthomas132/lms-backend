@@ -1,11 +1,14 @@
 package com.lms.learning_management_system.Service;
+
 import com.lms.learning_management_system.Entity.Role;
 import com.lms.learning_management_system.Entity.User;
 import com.lms.learning_management_system.Repository.RoleRepository;
 import com.lms.learning_management_system.Repository.UserRepository;
 import com.lms.learning_management_system.Security.JwtService;
+import com.lms.learning_management_system.dto.JwtResponse;
 import com.lms.learning_management_system.dto.LoginRequest;
 import com.lms.learning_management_system.dto.RegisterRequest;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -30,6 +33,10 @@ public class AuthService {
     @Autowired
     private AuthenticationManager authenticationManager;
 
+
+    // =========================
+    // REGISTER
+    // =========================
     public String register(RegisterRequest request) {
 
         if (userRepository.findByUsername(request.getUsername()).isPresent()) {
@@ -40,7 +47,8 @@ public class AuthService {
             throw new RuntimeException("Email already exists");
         }
 
-        Role role = roleRepository.findByRoleName(request.getRole().toUpperCase())
+        Role role = roleRepository
+                .findByRoleName(request.getRole().toUpperCase())
                 .orElseThrow(() -> new RuntimeException("Role not found"));
 
         User user = new User();
@@ -51,17 +59,18 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setRole(role);
 
-        System.out.println("Role ID      : " + role.getId());
-        System.out.println("Role Name    : " + role.getRoleName());
-        System.out.println("User Role ID : " + user.getRole().getId());
-
         userRepository.save(user);
 
         return "User Registered Successfully";
     }
 
-    public String login(LoginRequest request) {
 
+    // =========================
+    // LOGIN
+    // =========================
+    public JwtResponse login(LoginRequest request) {
+
+        // Step 1: Check username and password
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         request.getUsername(),
@@ -69,7 +78,25 @@ public class AuthService {
                 )
         );
 
-        return jwtService.generateToken(request.getUsername());
-    }
+        // Step 2: Find user from database
+        User user = userRepository
+                .findByUsername(request.getUsername())
+                .orElseThrow(() ->
+                        new RuntimeException("User not found")
+                );
 
+        // Step 3: Generate JWT
+        String token =
+                jwtService.generateToken(user.getUsername());
+
+        // Step 4: Get role
+        String role = user.getRole().getRoleName();
+
+        // Step 5: Return token + username + role
+        return new JwtResponse(
+                token,
+                user.getUsername(),
+                role
+        );
+    }
 }

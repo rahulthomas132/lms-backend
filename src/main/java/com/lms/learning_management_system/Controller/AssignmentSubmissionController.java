@@ -2,10 +2,14 @@ package com.lms.learning_management_system.Controller;
 
 import com.lms.learning_management_system.Entity.Assignment;
 import com.lms.learning_management_system.Entity.AssignmentSubmission;
+import com.lms.learning_management_system.Entity.User;
+
 import com.lms.learning_management_system.Service.AssignmentSubmissionService;
+
 import com.lms.learning_management_system.dto.AssignmentGradeRequest;
 import com.lms.learning_management_system.dto.AssignmentSubmissionRequest;
 import com.lms.learning_management_system.dto.AssignmentSubmissionResponse;
+
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,13 +21,18 @@ public class AssignmentSubmissionController {
 
     private final AssignmentSubmissionService service;
 
+
     public AssignmentSubmissionController(
             AssignmentSubmissionService service) {
 
         this.service = service;
     }
 
-    // Student submits or updates their own answer
+
+    // =====================================================
+    // STUDENT - SUBMIT / UPDATE ASSIGNMENT
+    // =====================================================
+
     @PostMapping("/assignments/{assignmentId}")
     public AssignmentSubmissionResponse submitAssignment(
             @PathVariable Long assignmentId,
@@ -37,66 +46,162 @@ public class AssignmentSubmissionController {
                         authentication.getName()
                 );
 
-        return convertToResponse(submission);
+        return convertToResponse(
+                submission
+        );
     }
 
-    // Student views only their own submissions
+
+    // =====================================================
+    // STUDENT - VIEW OWN SUBMISSIONS
+    // =====================================================
+
     @GetMapping("/me")
-    public List<AssignmentSubmissionResponse> getMySubmissions(
+    public List<AssignmentSubmissionResponse>
+    getMySubmissions(
             Authentication authentication) {
 
-        return service.getMySubmissions(authentication.getName())
+        return service
+                .getMySubmissions(
+                        authentication.getName()
+                )
                 .stream()
                 .map(this::convertToResponse)
                 .toList();
     }
 
-    // Admin views every student's submission
+
+    // =====================================================
+    // INSTRUCTOR - VIEW SUBMISSIONS FOR ASSIGNMENT
+    // =====================================================
+
+    @GetMapping("/assignment/{assignmentId}")
+    public List<AssignmentSubmissionResponse>
+    getSubmissionsByAssignment(
+            @PathVariable Long assignmentId) {
+
+        return service
+                .getSubmissionsByAssignment(
+                        assignmentId
+                )
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+
+    // =====================================================
+    // ADMIN - VIEW ALL SUBMISSIONS
+    // =====================================================
+
     @GetMapping
-    public List<AssignmentSubmissionResponse> getAllSubmissions() {
+    public List<AssignmentSubmissionResponse>
+    getAllSubmissions() {
 
-        return service.getAllSubmissions()
+        return service
+                .getAllSubmissions()
                 .stream()
                 .map(this::convertToResponse)
                 .toList();
     }
 
-    // Admin gives marks and feedback
+
+    // =====================================================
+    // INSTRUCTOR / ADMIN - GRADE SUBMISSION
+    // =====================================================
+
     @PutMapping("/{submissionId}/grade")
     public AssignmentSubmissionResponse gradeSubmission(
             @PathVariable Long submissionId,
             @RequestBody AssignmentGradeRequest request) {
 
         AssignmentSubmission submission =
-                service.gradeSubmission(submissionId, request);
+                service.gradeSubmission(
+                        submissionId,
+                        request
+                );
 
-        return convertToResponse(submission);
+        return convertToResponse(
+                submission
+        );
     }
+
+
+    // =====================================================
+    // CONVERT ENTITY TO SAFE RESPONSE DTO
+    // =====================================================
 
     private AssignmentSubmissionResponse convertToResponse(
             AssignmentSubmission submission) {
 
-        Assignment assignment = submission.getAssignment();
+        Assignment assignment =
+                submission.getAssignment();
+
+        User student =
+                submission.getStudent();
+
 
         Long courseId = null;
         String courseName = null;
 
-        if (assignment.getCourse() != null) {
-            courseId = assignment.getCourse().getId();
+
+        if (
+                assignment != null &&
+                        assignment.getCourse() != null
+        ) {
+
+            courseId =
+                    assignment
+                            .getCourse()
+                            .getId();
+
             courseName =
-                    assignment.getCourse().getCourseName();
+                    assignment
+                            .getCourse()
+                            .getCourseName();
         }
 
+
         return new AssignmentSubmissionResponse(
+
                 submission.getId(),
-                assignment.getId(),
-                assignment.getTitle(),
+
+                student != null
+                        ? student.getId()
+                        : null,
+
+                student != null
+                        ? student.getFullName()
+                        : null,
+
+                student != null
+                        ? student.getUsername()
+                        : null,
+
+                student != null
+                        ? student.getEmail()
+                        : null,
+
+                assignment != null
+                        ? assignment.getId()
+                        : null,
+
+                assignment != null
+                        ? assignment.getTitle()
+                        : null,
+
                 courseId,
+
                 courseName,
+
                 submission.getSubmissionText(),
+
                 submission.getStatus(),
+
                 submission.getSubmittedAt(),
+
                 submission.getScore(),
+
                 submission.getFeedback()
         );
     }

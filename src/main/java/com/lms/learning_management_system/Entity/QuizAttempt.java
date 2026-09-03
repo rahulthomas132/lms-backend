@@ -23,7 +23,8 @@ public class QuizAttempt {
 
 
     private int score;
-
+    private Integer instructorGrade;
+    private String instructorFeedback;
 
     private LocalDateTime attemptDate;
 
@@ -80,4 +81,23 @@ public class QuizAttempt {
     public void setAttemptDate(LocalDateTime attemptDate) {
         this.attemptDate = attemptDate;
     }
+
+    public Integer getInstructorGrade() {
+        return instructorGrade;
+    }
+
+    public void setInstructorGrade(Integer instructorGrade) {
+        this.instructorGrade = instructorGrade;
+    }
+
+    public String getInstructorFeedback() {
+        return instructorFeedback;
+    }
+
+    public void setInstructorFeedback(String instructorFeedback) {
+        this.instructorFeedback = instructorFeedback;
+    }
+
+
+
 }

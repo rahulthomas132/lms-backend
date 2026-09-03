@@ -1,9 +1,11 @@
 package com.lms.learning_management_system.Controller;
 
 import com.lms.learning_management_system.Service.QuizAttemptService;
+import com.lms.learning_management_system.dto.QuizAttemptResponse;
 import com.lms.learning_management_system.dto.QuizQuestionResponse;
 import com.lms.learning_management_system.dto.QuizResultResponse;
 import com.lms.learning_management_system.dto.QuizSubmissionRequest;
+
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,10 +23,22 @@ public class QuizAttemptController {
         this.service = service;
     }
 
-    /*
-     * Returns quiz questions without exposing
-     * their correct answers.
-     */
+// =====================================================
+// STUDENT - VIEW OWN QUIZ ATTEMPTS
+// =====================================================
+
+    @GetMapping("/me")
+    public List<QuizAttemptResponse> getMyAttempts(
+            Authentication authentication) {
+
+        return service.getMyAttempts(
+                authentication.getName()
+        );
+    }
+    // =====================================================
+    // STUDENT - GET QUIZ QUESTIONS
+    // =====================================================
+
     @GetMapping("/quizzes/{quizId}/questions")
     public List<QuizQuestionResponse> getQuizQuestions(
             @PathVariable Long quizId,
@@ -36,10 +50,11 @@ public class QuizAttemptController {
         );
     }
 
-    /*
-     * Sends the student's answers to Spring Boot.
-     * The backend calculates and saves the score.
-     */
+
+    // =====================================================
+    // STUDENT - SUBMIT QUIZ
+    // =====================================================
+
     @PostMapping("/quizzes/{quizId}/submit")
     public QuizResultResponse submitQuiz(
             @PathVariable Long quizId,
@@ -52,4 +67,50 @@ public class QuizAttemptController {
                 authentication.getName()
         );
     }
+
+
+    // =====================================================
+    // INSTRUCTOR - VIEW ATTEMPTS FOR ONE QUIZ
+    // =====================================================
+
+    @GetMapping("/instructor/quizzes/{quizId}")
+    public List<QuizAttemptResponse> getAttemptsByQuiz(
+            @PathVariable Long quizId) {
+
+        return service.getAttemptsByQuiz(
+                quizId
+        );
+    }
+
+
+    // =====================================================
+    // INSTRUCTOR - GRADE QUIZ ATTEMPT
+    // =====================================================
+
+    @PutMapping("/instructor/{attemptId}/grade")
+    public QuizAttemptResponse gradeAttempt(
+            @PathVariable Long attemptId,
+            @RequestParam Integer instructorGrade,
+            @RequestParam(required = false)
+            String instructorFeedback) {
+
+        return service.gradeAttempt(
+                attemptId,
+                instructorGrade,
+                instructorFeedback
+        );
+    }
+
+
+    // =====================================================
+    // ADMIN - VIEW ALL QUIZ ATTEMPTS
+    // =====================================================
+
+    @GetMapping("/admin/all")
+    public List<QuizAttemptResponse> getAllAttempts() {
+
+        return service.getAllAttempts();
+    }
+
+
 }

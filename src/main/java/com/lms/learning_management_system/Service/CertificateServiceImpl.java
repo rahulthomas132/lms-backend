@@ -113,6 +113,10 @@ public class CertificateServiceImpl implements CertificateService {
     public List<Certificate> getCertificatesByUser(Long userId) {
         return certificateRepository.findByUserId(userId);
     }
+    @Override
+    public List<Certificate> getAllCertificates() {
+        return certificateRepository.findAll();
+    }
 
     @Override
     public Certificate getCertificateById(Long id) {

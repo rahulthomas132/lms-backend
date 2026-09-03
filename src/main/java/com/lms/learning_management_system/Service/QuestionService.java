@@ -13,6 +13,8 @@ public interface QuestionService {
 
     List<Question> getAllQuestions();
 
+    List<Question> getQuestionsByQuizId(Long quizId);
+
     Question getQuestionById(Long id);
 
     Question updateQuestion(

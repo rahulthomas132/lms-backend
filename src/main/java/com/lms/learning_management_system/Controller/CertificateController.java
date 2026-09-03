@@ -37,6 +37,7 @@ public class CertificateController {
     // Admin generates a certificate
     @PostMapping("/{userId}/{courseId}")
     public CertificateResponse generateCertificate(
+
             @PathVariable Long userId,
             @PathVariable Long courseId) {
 
@@ -47,6 +48,17 @@ public class CertificateController {
                 );
 
         return convertToResponse(certificate);
+
+    }
+    // Admin views all issued certificates
+    @GetMapping
+    public List<CertificateResponse> getAllCertificates() {
+
+        return certificateService
+                .getAllCertificates()
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
     }
 
     // Logged-in student gets only their certificates
@@ -176,6 +188,30 @@ public class CertificateController {
         }
 
         return certificate;
+    }
+
+    // =====================================================
+// STUDENT - GENERATE OWN CERTIFICATE
+// =====================================================
+
+    @PostMapping("/me/courses/{courseId}/generate")
+    public CertificateResponse generateMyCertificate(
+            @PathVariable Long courseId,
+            Authentication authentication) {
+
+        User currentUser =
+                getCurrentUser(authentication);
+
+        Certificate certificate =
+                certificateService
+                        .generateCertificate(
+                                currentUser.getId(),
+                                courseId
+                        );
+
+        return convertToResponse(
+                certificate
+        );
     }
 
     private CertificateResponse convertToResponse(

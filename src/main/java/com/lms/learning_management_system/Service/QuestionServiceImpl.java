@@ -26,6 +26,10 @@ public class QuestionServiceImpl
         this.quizRepository = quizRepository;
     }
 
+    // =====================================================
+    // CREATE QUESTION
+    // =====================================================
+
     @Override
     @Transactional
     public Question createQuestion(
@@ -37,23 +41,40 @@ public class QuestionServiceImpl
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,
-                                "Quiz not found with id: " +
-                                        quizId
+                                "Quiz not found with id: " + quizId
                         )
                 );
 
+        long existingQuestionCount =
+                questionRepository.countByQuiz_Id(
+                        quizId
+                );
+
+        if (existingQuestionCount >= 6) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A quiz can contain a maximum of 6 questions"
+            );
+        }
+
         validateQuestion(question);
 
-        /*
-         * The database generates the question ID.
-         * The quiz relationship is assigned securely
-         * using the quizId from the URL.
-         */
+        // Database will generate a new ID
         question.setId(null);
+
+        // Connect question to selected quiz
         question.setQuiz(quiz);
 
-        return questionRepository.save(question);
+        return questionRepository.save(
+                question
+        );
     }
+
+
+    // =====================================================
+    // GET ALL QUESTIONS
+    // =====================================================
 
     @Override
     @Transactional(readOnly = true)
@@ -62,20 +83,55 @@ public class QuestionServiceImpl
         return questionRepository.findAll();
     }
 
+
+    // =====================================================
+    // GET QUESTIONS BY QUIZ
+    // =====================================================
+
     @Override
     @Transactional(readOnly = true)
-    public Question getQuestionById(Long id) {
+    public List<Question> getQuestionsByQuizId(
+            Long quizId) {
+
+        // Confirm quiz exists
+        if (!quizRepository.existsById(quizId)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Quiz not found with id: " + quizId
+            );
+        }
+
+        return questionRepository
+                .findByQuiz_IdOrderByIdAsc(
+                        quizId
+                );
+    }
+
+
+    // =====================================================
+    // GET QUESTION BY ID
+    // =====================================================
+
+    @Override
+    @Transactional(readOnly = true)
+    public Question getQuestionById(
+            Long id) {
 
         return questionRepository
                 .findById(id)
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,
-                                "Question not found with id: " +
-                                        id
+                                "Question not found with id: " + id
                         )
                 );
     }
+
+
+    // =====================================================
+    // UPDATE QUESTION
+    // =====================================================
 
     @Override
     @Transactional
@@ -89,8 +145,7 @@ public class QuestionServiceImpl
                         .orElseThrow(() ->
                                 new ResponseStatusException(
                                         HttpStatus.NOT_FOUND,
-                                        "Question not found with id: " +
-                                                id
+                                        "Question not found with id: " + id
                                 )
                         );
 
@@ -123,9 +178,8 @@ public class QuestionServiceImpl
         );
 
         /*
-         * Do not replace the quiz relationship here.
-         * The question remains connected to its
-         * existing quiz.
+         * We intentionally do not change
+         * the quiz relationship during update.
          */
 
         return questionRepository.save(
@@ -133,44 +187,63 @@ public class QuestionServiceImpl
         );
     }
 
+
+    // =====================================================
+    // DELETE QUESTION
+    // =====================================================
+
     @Override
     @Transactional
-    public void deleteQuestion(Long id) {
+    public void deleteQuestion(
+            Long id) {
 
-        Question question = questionRepository
-                .findById(id)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Question not found with id: " +
-                                        id
-                        )
-                );
+        Question question =
+                questionRepository
+                        .findById(id)
+                        .orElseThrow(() ->
+                                new ResponseStatusException(
+                                        HttpStatus.NOT_FOUND,
+                                        "Question not found with id: " + id
+                                )
+                        );
 
-        questionRepository.delete(question);
+        questionRepository.delete(
+                question
+        );
     }
+
+
+    // =====================================================
+    // VALIDATE QUESTION
+    // =====================================================
 
     private void validateQuestion(
             Question question) {
 
         if (question == null) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Question details are required"
             );
         }
 
-        if (isBlank(question.getQuestionText())) {
+        if (isBlank(
+                question.getQuestionText()
+        )) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Question text is required"
             );
         }
 
-        if (isBlank(question.getOptionA()) ||
-                isBlank(question.getOptionB()) ||
-                isBlank(question.getOptionC()) ||
-                isBlank(question.getOptionD())) {
+        if (
+                isBlank(question.getOptionA()) ||
+                        isBlank(question.getOptionB()) ||
+                        isBlank(question.getOptionC()) ||
+                        isBlank(question.getOptionD())
+        ) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -178,7 +251,10 @@ public class QuestionServiceImpl
             );
         }
 
-        if (isBlank(question.getCorrectAnswer())) {
+        if (isBlank(
+                question.getCorrectAnswer()
+        )) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Correct answer is required"
@@ -190,18 +266,30 @@ public class QuestionServiceImpl
                         .trim()
                         .toUpperCase();
 
-        if (!correctAnswer.matches("[ABCD]")) {
+        if (!correctAnswer.matches(
+                "[ABCD]"
+        )) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Correct answer must be A, B, C or D"
             );
         }
 
-        question.setCorrectAnswer(correctAnswer);
+        question.setCorrectAnswer(
+                correctAnswer
+        );
     }
 
-    private boolean isBlank(String value) {
 
-        return value == null || value.isBlank();
+    // =====================================================
+    // CHECK BLANK VALUE
+    // =====================================================
+
+    private boolean isBlank(
+            String value) {
+
+        return value == null ||
+                value.isBlank();
     }
 }
