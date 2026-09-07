@@ -17,7 +17,10 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = {
+        "http://localhost:5173",
+        "https://lms-frontend-nine-ecru.vercel.app"
+})
 public class AdminController {
 
     @Autowired
